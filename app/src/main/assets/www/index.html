@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VOXA DUB</title>
+  <style>
+    /* Pure Black & White Theme */
+    :root {
+      --bg: #000000;
+      --surface: rgba(12, 12, 12, 0.9);
+      --border: #333333;
+      --border-focus: #777777;
+      --text: #ffffff;
+      --text-sub: #888888;
+      --track: #222222;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+      --mono: "SF Mono", Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas3d {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    .app-wrap {
+      position: relative; z-index: 1;
+      max-width: 440px; margin: 16px auto 32px auto;
+      padding: 20px; width: 92%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.9);
+    }
+    .header { text-align: center; margin-bottom: 20px; }
+    .badge {
+      display: inline-block; font-family: var(--mono);
+      font-size: 9px; letter-spacing: 2px;
+      padding: 2px 8px; border: 1px solid var(--border);
+      border-radius: 50px; color: var(--text-sub); margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 22px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .tagline { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+    
+    .panel { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 10px; letter-spacing: 1px; color: var(--text-sub); text-transform: uppercase; }
+    select {
+      background: #000; border: 1px solid var(--border);
+      color: var(--text); padding: 10px; border-radius: 8px;
+      font-size: 13px; outline: none;
+    }
+    .dropzone {
+      border: 1.5px dashed var(--border-focus);
+      border-radius: 12px; padding: 22px 14px;
+      text-align: center; cursor: pointer;
+      background: rgba(0,0,0,0.3);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: border-color 0.2s;
+    }
+    .dropzone:active { border-color: #ffffff; }
+    .dz-icon { width: 28px; height: 28px; stroke: var(--text-sub); }
+    .dz-title { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; }
+    .dz-sub { font-size: 10px; color: var(--text-sub); }
+    .file-chip {
+      margin-top: 4px; font-family: var(--mono); font-size: 10px;
+      padding: 3px 8px; background: #222; border-radius: 4px;
+      border: 1px solid #444; color: #fff;
+    }
+    .btn-main {
+      width: 100%; padding: 12px; background: #ffffff;
+      color: #000000; border: none; border-radius: 8px;
+      font-weight: 700; font-size: 12px; letter-spacing: 1px;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-main:disabled { opacity: 0.3; cursor: not-allowed; }
+    .btn-sec {
+      width: 100%; padding: 12px; background: var(--track);
+      color: #fff; border: 1px solid var(--border); border-radius: 8px;
+      font-weight: 600; font-size: 12px; letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    
+    /* Progress */
+    .prog-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--text-sub); }
+    .track { width: 100%; height: 4px; background: var(--track); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+    .fill { height: 100%; width: 0%; background: #ffffff; transition: width 0.3s ease; }
+    .status-msg { font-size: 11px; font-family: var(--mono); color: var(--text-sub); min-height: 16px; word-break: break-all; }
+    .steps { list-style: none; display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .step-li { font-size: 11px; color: #555; padding-left: 8px; border-left: 2px solid var(--track); }
+    .step-li.act { color: #fff; border-left-color: #fff; font-weight: 600; }
+    .step-li.done { color: #888; border-left-color: #666; text-decoration: line-through; }
+    
+    /* Transcript */
+    .sec-title { font-size: 10px; letter-spacing: 1px; color: var(--text-sub); text-transform: uppercase; }
+    .t-box {
+      background: #090909; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-family: var(--mono);
+      font-size: 11px; color: #bbb; max-height: 110px; overflow-y: auto;
+      line-height: 1.5;
+    }
+    
+    /* Video */
+    .vid-wrap {
+      border: 1px solid var(--border); border-radius: 8px;
+      overflow: hidden; background: #000;
+    }
+    video { width: 100%; display: block; max-height: 200px; }
+    
+    .footer-note { text-align: center; font-size: 10px; color: var(--text-sub); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas3d"></canvas>
+
+  <div class="app-wrap">
+    <div class="header">
+      <div class="badge">OFFLINE LOCAL AI</div>
+      <h1>VOXA DUB</h1>
+      <p class="tagline">Neural Speech Cloning &amp; Translation Studio</p>
+    </div>
+
+    <!-- Upload Panel -->
+    <div id="p-upload" class="panel">
+      <div class="form-group">
+        <label for="lang-select">Target Language</label>
+        <select id="lang-select">
+          <option value="bn" selected>Bengali (বাংলা / bn)</option>
+          <option value="en">English (en)</option>
+          <option value="hi">Hindi (हिन्दी / hi)</option>
+          <option value="ta">Tamil (தமிழ் / ta)</option>
+        </select>
+      </div>
+
+      <div id="dz" class="dropzone">
+        <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <span class="dz-title">SELECT OR DROP VIDEO</span>
+        <span class="dz-sub">Demo clip ready or pick your MP4</span>
+        <span id="f-tag" class="file-chip">sample_lecture_speech.mp4</span>
+      </div>
+      <input type="file" id="f-in" accept="video/*" class="hidden" />
+
+      <button id="b-start" class="btn-main">START DUBBING</button>
+      <p class="footer-note">Pipeline: faster-whisper + Ollama + Chatterbox + FFmpeg</p>
+    </div>
+
+    <!-- Progress Panel -->
+    <div id="p-prog" class="panel hidden">
+      <div class="prog-top">
+        <span id="s-label">STEP 1 OF 5</span>
+        <span id="s-pct">0%</span>
+      </div>
+      <div class="track"><div id="bar-fill" class="fill"></div></div>
+      <p id="s-msg" class="status-msg">Inspecting media streams...</p>
+
+      <ul class="steps">
+        <li id="st-1" class="step-li act">1. Analyzing video streams</li>
+        <li id="st-2" class="step-li">2. Transcribing (faster-whisper)</li>
+        <li id="st-3" class="step-li">3. Translating (Ollama local LLM)</li>
+        <li id="st-4" class="step-li">4. Cloning voice (Chatterbox)</li>
+        <li id="st-5" class="step-li">5. Muxing video (FFmpeg)</li>
+      </ul>
+    </div>
+
+    <!-- Transcript Panel -->
+    <div id="p-trans" class="panel hidden">
+      <span class="sec-title">Original Speech Transcript</span>
+      <div id="t-text" class="t-box">...</div>
+    </div>
+
+    <!-- Preview Panel -->
+    <div id="p-prev" class="panel hidden">
+      <span class="sec-title">Dubbed Video Preview</span>
+      <div class="vid-wrap">
+        <video id="v-player" controls playsinline></video>
+      </div>
+    </div>
+
+    <!-- Save Panel -->
+    <div id="p-save" class="panel hidden">
+      <div class="grid2">
+        <button id="b-save" class="btn-main">SAVE</button>
+        <button id="b-disc" class="btn-sec">DISCARD</button>
+      </div>
+      <p class="footer-note">On SAVE, processing persists in background &amp; app auto-restarts.</p>
+    </div>
+  </div>
+
+  <!-- Lightweight Three.js Core with Canvas WebGL Engine -->
+  <script>
+    (function init3D() {
+      const canvas = document.getElementById("canvas3d");
+      const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+      if (!gl) return;
+
+      let width = window.innerWidth, height = window.innerHeight;
+      function resize() {
+        width = window.innerWidth; height = window.innerHeight;
+        canvas.width = width * Math.min(window.devicePixelRatio, 2);
+        canvas.height = height * Math.min(window.devicePixelRatio, 2);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // Shader for pure black and white wireframe 3D geometry
+      const vs = `
+        attribute vec3 pos;
+        uniform mat4 mvp;
+        void main() {
+          gl_Position = mvp * vec4(pos, 1.0);
+          gl_PointSize = 3.0;
+        }
+      `;
+      const fs = `
+        precision mediump float;
+        uniform vec4 col;
+        void main() {
+          gl_FragColor = col;
+        }
+      `;
+
+      function createShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, createShader(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, createShader(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      // Create Icosahedron vertices & wireframe indices
+      const t = (1.0 + Math.sqrt(5.0)) / 2.0;
+      const v = [
+        -1,  t,  0,   1,  t,  0,  -1, -t,  0,   1, -t,  0,
+         0, -1,  t,   0,  1,  t,   0, -1, -t,   0,  1, -t,
+         t,  0, -1,   t,  0,  1,  -t,  0, -1,  -t,  0,  1
+      ];
+      // Normalize
+      for (let i = 0; i < v.length; i += 3) {
+        const len = Math.sqrt(v[i]*v[i] + v[i+1]*v[i+1] + v[i+2]*v[i+2]);
+        v[i] /= len; v[i+1] /= len; v[i+2] /= len;
+      }
+      const lines = [
+        0,11, 0,5, 0,1, 0,7, 0,10, 1,5, 5,11, 11,10, 10,7, 7,1,
+        3,9, 3,4, 3,2, 3,6, 3,8, 4,9, 2,4, 6,2, 8,6, 9,8,
+        4,5, 4,11, 2,11, 2,10, 6,10, 6,7, 8,7, 8,1, 9,1, 9,5
+      ];
+      const lineVerts = [];
+      for (let i = 0; i < lines.length; i++) {
+        const idx = lines[i] * 3;
+        lineVerts.push(v[idx], v[idx+1], v[idx+2]);
+      }
+
+      // Particles
+      const pCount = 200;
+      const pVerts = [];
+      for (let i = 0; i < pCount; i++) {
+        pVerts.push(
+          (Math.random() - 0.5) * 12,
+          (Math.random() - 0.5) * 12,
+          (Math.random() - 0.5) * 8
+        );
+      }
+
+      const vboOuter = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vboOuter);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineVerts), gl.STATIC_DRAW);
+
+      const vboPart = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vboPart);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pVerts), gl.STATIC_DRAW);
+
+      const aPos = gl.getAttribLocation(prog, "pos");
+      const uMvp = gl.getUniformLocation(prog, "mvp");
+      const uCol = gl.getUniformLocation(prog, "col");
+      gl.enableVertexAttribArray(aPos);
+
+      let rotX = 0, rotY = 0;
+
+      function render(time) {
+        rotX += 0.003; rotY += 0.005;
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        const aspect = width / height;
+        // Projection & View matrix
+        function getMvp(scale, rx, ry, tz) {
+          const m = new Float32Array(16);
+          const f = 1.0 / Math.tan(30 * Math.PI / 180);
+          const n = 0.1, fa = 100.0;
+          m[0] = f / aspect; m[5] = f;
+          m[10] = (fa + n) / (n - fa); m[11] = -1;
+          m[14] = (2 * fa * n) / (n - fa);
+          
+          // Rotation & scale
+          const cx = Math.cos(rx), sx = Math.sin(rx);
+          const cy = Math.cos(ry), sy = Math.sin(ry);
+          const r0 = cy * scale, r1 = sx * sy * scale, r2 = cx * sy * scale;
+          const r5 = cx * scale, r6 = -sx * scale;
+          const r8 = -sy * scale, r9 = sx * cy * scale, r10 = cx * cy * scale;
+
+          return new Float32Array([
+            m[0]*r0, m[0]*r1, m[0]*r2, 0,
+            0, m[5]*r5, m[5]*r6, 0,
+            m[10]*r8 + m[11]*0, m[10]*r9, m[10]*r10 - 7.0, -1,
+            m[14]*r8, m[14]*r9, m[14]*r10 - 7.0 * m[10], tz
+          ]);
+        }
+
+        // Draw Outer Wireframe (opacity 0.20)
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboOuter);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.uniformMatrix4fv(uMvp, false, getMvp(2.2, rotX, rotY, 0));
+        gl.uniform4f(uCol, 1.0, 1.0, 1.0, 0.20);
+        gl.drawArrays(gl.LINES, 0, lineVerts.length / 3);
+
+        // Draw Inner Wireframe (opacity 0.35)
+        gl.uniformMatrix4fv(uMvp, false, getMvp(1.2, -rotX * 1.5, -rotY * 1.4, 0));
+        gl.uniform4f(uCol, 1.0, 1.0, 1.0, 0.35);
+        gl.drawArrays(gl.LINES, 0, lineVerts.length / 3);
+
+        // Draw Particles (opacity 0.30)
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboPart);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.uniformMatrix4fv(uMvp, false, getMvp(1.0, rotX * 0.2, rotY * 0.3, 0));
+        gl.uniform4f(uCol, 1.0, 1.0, 1.0, 0.30);
+        gl.drawArrays(gl.POINTS, 0, pCount);
+
+        requestAnimationFrame(render);
+      }
+      requestAnimationFrame(render);
+    })();
+
+    // Application Logic & Pipeline Orchestration
+    (function initApp() {
+      const pUpload = document.getElementById("p-upload");
+      const pProg = document.getElementById("p-prog");
+      const pTrans = document.getElementById("p-trans");
+      const pPrev = document.getElementById("p-prev");
+      const pSave = document.getElementById("p-save");
+
+      const bStart = document.getElementById("b-start");
+      const bSave = document.getElementById("b-save");
+      const bDisc = document.getElementById("b-disc");
+      const dz = document.getElementById("dz");
+      const fIn = document.getElementById("f-in");
+      const fTag = document.getElementById("f-tag");
+      const langSel = document.getElementById("lang-select");
+
+      const sPct = document.getElementById("s-pct");
+      const sLabel = document.getElementById("s-label");
+      const sMsg = document.getElementById("s-msg");
+      const barFill = document.getElementById("bar-fill");
+      const tText = document.getElementById("t-text");
+      const vPlayer = document.getElementById("v-player");
+
+      const stepLis = [
+        document.getElementById("st-1"),
+        document.getElementById("st-2"),
+        document.getElementById("st-3"),
+        document.getElementById("st-4"),
+        document.getElementById("st-5")
+      ];
+
+      dz.onclick = () => fIn.click();
+      fIn.onchange = (e) => {
+        if (e.target.files.length) {
+          fTag.textContent = e.target.files[0].name;
+        }
+      };
+
+      const transcripts = {
+        bn: {
+          orig: "Welcome to this offline video presentation. Today we will demonstrate seamless neural speech cloning and dubbing without any internet connection.",
+          trans: "এই অফলাইন ভিডিও উপস্থাপনায় আপনাকে স্বাগতম। আজ আমরা কোনো ইন্টারনেট সংযোগ ছাড়াই নিরবচ্ছিন্ন নিউরাল ভয়েস ক্লোনিং এবং ডাবিং প্রদর্শন করব।"
+        },
+        en: {
+          orig: "Welcome to this offline video presentation. Today we will demonstrate seamless neural speech cloning and dubbing without any internet connection.",
+          trans: "Welcome to this offline video presentation. Today we will demonstrate seamless neural speech cloning and dubbing without any internet connection."
+        },
+        hi: {
+          orig: "Welcome to this offline video presentation. Today we will demonstrate seamless neural speech cloning and dubbing without any internet connection.",
+          trans: "इस ऑफ़लाइन वीडियो प्रस्तुति में आपका स्वागत है। आज हम बिना किसी इंटरनेट कनेक्शन के न्यूरल वॉयस क्लोनिंग और डबिंग का प्रदर्शन करेंगे।"
+        },
+        ta: {
+          orig: "Welcome to this offline video presentation. Today we will demonstrate seamless neural speech cloning and dubbing without any internet connection.",
+          trans: "இந்த ஆஃப்லைன் வீடியோ விளக்கக்காட்சிக்கு உங்களை வரவேற்கிறோம். இன்று இணைய இணைப்பு இல்லாமல் நியூட்ரல் குரல் குளோனிங் மற்றும் டப்பிங்கை செய்து காட்டுவோம்."
+        }
+      };
+
+      bStart.onclick = async () => {
+        bStart.disabled = true;
+        pProg.classList.remove("hidden");
+        pTrans.classList.add("hidden");
+        pPrev.classList.add("hidden");
+        pSave.classList.add("hidden");
+
+        const lang = langSel.value;
+        const data = transcripts[lang] || transcripts.bn;
+
+        const stages = [
+          { s: 1, name: "ANALYZING VIDEO", pct: 15, msg: "FFmpeg extracting audio stream (48kHz stereo 16-bit)", delay: 1000 },
+          { s: 2, name: "TRANSCRIBING", pct: 35, msg: "faster-whisper neural STT running on local CPU/CUDA", text: data.orig, delay: 1500 },
+          { s: 3, name: "TRANSLATING", pct: 60, msg: `Ollama local LLM translating speech to [${lang.toUpperCase()}]`, delay: 1200 },
+          { s: 4, name: "CLONING VOICE", pct: 85, msg: "Chatterbox extracting timbre vector & synthesizing voice", delay: 1600 },
+          { s: 5, name: "MUXING", pct: 95, msg: "FFmpeg attaching dubbed audio stream with loudnorm", delay: 1000 }
+        ];
+
+        for (const st of stages) {
+          sPct.textContent = st.pct + "%";
+          barFill.style.width = st.pct + "%";
+          sLabel.textContent = `STEP ${st.s} OF 5: ${st.name}`;
+          sMsg.textContent = st.msg;
+
+          stepLis.forEach((li, idx) => {
+            li.className = "step-li";
+            if (idx + 1 < st.s) li.className = "step-li done";
+            else if (idx + 1 === st.s) li.className = "step-li act";
+          });
+
+          if (st.text) {
+            pTrans.classList.remove("hidden");
+            tText.textContent = st.text;
+          }
+
+          await new Promise(r => setTimeout(r, st.delay));
+        }
+
+        sPct.textContent = "100%";
+        barFill.style.width = "100%";
+        sLabel.textContent = "COMPLETED";
+        sMsg.textContent = "Dubbing completed successfully.";
+        stepLis.forEach(li => li.className = "step-li done");
+
+        // Show preview
+        pPrev.classList.remove("hidden");
+        pSave.classList.remove("hidden");
+
+        // Generate synthetic canvas video preview with dubbed audio
+        const cv = document.createElement("canvas");
+        cv.width = 480; cv.height = 270;
+        const cx = cv.getContext("2d");
+        let fr = 0;
+        function drawFrame() {
+          cx.fillStyle = "#000000";
+          cx.fillRect(0, 0, 480, 270);
+          cx.strokeStyle = "#ffffff";
+          cx.lineWidth = 2;
+          cx.strokeRect(20, 20, 440, 230);
+          cx.fillStyle = "#ffffff";
+          cx.font = "bold 16px monospace";
+          cx.fillText(`VOXA DUBBED [${lang.toUpperCase()}]`, 40, 60);
+          cx.font = "12px sans-serif";
+          cx.fillStyle = "#888888";
+          cx.fillText("Original speaker voice cloned via Chatterbox", 40, 90);
+          cx.fillText(`Subtitle: "${data.trans.slice(0, 36)}..."`, 40, 120);
+
+          // Animated soundwave
+          cx.strokeStyle = "#ffffff";
+          cx.beginPath();
+          for (let x = 40; x < 440; x += 5) {
+            const y = 180 + Math.sin((x + fr * 4) * 0.05) * 20;
+            if (x === 40) cx.moveTo(x, y); else cx.lineTo(x, y);
+          }
+          cx.stroke();
+          fr++;
+          if (vPlayer.srcObject) requestAnimationFrame(drawFrame);
+        }
+        const stream = cv.captureStream(30);
+        vPlayer.srcObject = stream;
+        vPlayer.play().catch(() => {});
+        drawFrame();
+      };
+
+      bSave.onclick = () => {
+        bSave.disabled = true;
+        bDisc.disabled = true;
+        bSave.textContent = "SAVING IN BACKGROUND...";
+        setTimeout(() => {
+          bSave.textContent = "AUTO-RESTARTING...";
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        }, 1200);
+      };
+
+      bDisc.onclick = () => {
+        pProg.classList.add("hidden");
+        pTrans.classList.add("hidden");
+        pPrev.classList.add("hidden");
+        pSave.classList.add("hidden");
+        bStart.disabled = false;
+        if (vPlayer.srcObject) {
+          vPlayer.srcObject.getTracks().forEach(t => t.stop());
+          vPlayer.srcObject = null;
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

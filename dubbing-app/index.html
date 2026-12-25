@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VOXA — Offline Neural Dubbing Studio</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <!-- Three.js Canvas Container -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Main Black & White Studio Glassmorphism Container -->
+    <main class="app-container">
+      <header class="app-header">
+        <div class="logo-mark">
+          <span class="mono-badge">OFFLINE LOCAL</span>
+          <h1>VOXA DUB</h1>
+        </div>
+        <p class="subtitle">Neural Speech Cloning &amp; Translation Studio</p>
+      </header>
+
+      <!-- Active / Saved Resume Banner -->
+      <section id="resume-banner" class="resume-banner hidden">
+        <div class="resume-content">
+          <span class="pulse-indicator"></span>
+          <span id="resume-text">Active background job found</span>
+        </div>
+        <button id="resume-btn" class="btn-subtle">Resume</button>
+      </section>
+
+      <!-- Step 1: Upload & Language Selection -->
+      <section id="upload-panel" class="panel-section">
+        <div class="form-row">
+          <label for="language-select">Target Language</label>
+          <select id="language-select" class="mono-select">
+            <option value="bn" selected>Bengali (বাংলা / bn)</option>
+            <option value="en">English (en)</option>
+            <option value="hi">Hindi (हिन्दी / hi)</option>
+            <option value="ta">Tamil (தமிழ் / ta)</option>
+          </select>
+        </div>
+
+        <div id="drop-zone" class="drop-zone">
+          <div class="drop-zone-inner">
+            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <p class="drop-title">DRAG &amp; DROP VIDEO FILE</p>
+            <p class="drop-hint">MP4, MOV, MKV up to 2GB</p>
+            <span id="selected-filename" class="file-tag hidden">No file chosen</span>
+          </div>
+          <input type="file" id="file-input" accept="video/mp4,video/quicktime,video/x-matroska" class="file-hidden" />
+        </div>
+
+        <div class="action-row">
+          <button id="start-btn" class="btn-primary" disabled>START DUBBING</button>
+        </div>
+
+        <div class="spec-footer">
+          <span>PIPELINE: faster-whisper + Ollama + Chatterbox + FFmpeg</span>
+        </div>
+      </section>
+
+      <!-- Step 2: Progress & Realtime Metrics -->
+      <section id="progress-panel" class="panel-section hidden">
+        <div class="progress-header">
+          <span id="step-indicator" class="mono-step">STEP 1 OF 5</span>
+          <span id="progress-pct" class="mono-pct">0%</span>
+        </div>
+
+        <div class="progress-bar-track">
+          <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+
+        <p id="status-message" class="status-text">Initializing media inspection...</p>
+
+        <!-- Stepper Checklist -->
+        <ol class="stepper-list">
+          <li id="step-1" class="step-item active">1. Analyzing video streams</li>
+          <li id="step-2" class="step-item">2. Transcribing (faster-whisper)</li>
+          <li id="step-3" class="step-item">3. Translating (Ollama LLM)</li>
+          <li id="step-4" class="step-item">4. Cloning voice (Chatterbox)</li>
+          <li id="step-5" class="step-item">5. Muxing video (FFmpeg)</li>
+        </ol>
+      </section>
+
+      <!-- Step 3: Live Monospace Transcript Display -->
+      <section id="transcript-panel" class="panel-section hidden">
+        <div class="section-label">LIVE ORIGINAL SPEECH TRANSCRIPT</div>
+        <div id="transcript-body" class="transcript-box">
+          <span class="cursor-blink">|</span>
+        </div>
+      </section>
+
+      <!-- Step 4: In-App Video Preview Player -->
+      <section id="preview-panel" class="panel-section hidden">
+        <div class="section-label">DUBBED VIDEO PREVIEW</div>
+        <div class="video-wrapper">
+          <video id="preview-video" controls playsinline preload="auto"></video>
+        </div>
+      </section>
+
+      <!-- Step 5: Save & Discard Actions -->
+      <section id="save-panel" class="panel-section hidden">
+        <div class="action-grid">
+          <button id="save-btn" class="btn-primary">SAVE &amp; RESTART</button>
+          <button id="discard-btn" class="btn-secondary">DISCARD</button>
+        </div>
+        <p class="save-note">On SAVE, processing persists in background (~/.dubbing-app/output) and app auto-restarts.</p>
+      </section>
+
+      <!-- Footer Info & In-App Limitations / Licenses Modal Trigger -->
+      <footer class="app-info-footer">
+        <button id="info-btn" class="btn-text">Architecture &amp; Limitations</button>
+        <span class="separator">&bull;</span>
+        <span>100% Zero-Cloud</span>
+      </footer>
+    </main>
+
+    <!-- In-App Architecture & Known Limitations Modal -->
+    <div id="info-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>SYSTEM ARCHITECTURE &amp; KNOWN LIMITATIONS</h3>
+          <button id="close-modal-btn" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-content">
+          <h4>Offline AI Media Pipeline</h4>
+          <ul>
+            <li><strong>Orchestrator:</strong> Voxa (voxa-dub) CLI (MIT License)</li>
+            <li><strong>Speech-to-Text:</strong> faster-whisper backend (2-4x faster than vanilla Whisper, MIT)</li>
+            <li><strong>Translation:</strong> Ollama local LLM on 127.0.0.1:11434 (Fully offline)</li>
+            <li><strong>Voice Cloning:</strong> Chatterbox (MIT licensed, commercially permissive)</li>
+            <li><strong>Muxing:</strong> FFmpeg stream copy (-c:v copy) with EBU R128 loudnorm</li>
+          </ul>
+
+          <h4>Documented Limitations (Section 14)</h4>
+          <ul>
+            <li>Lip-sync is approximate: Dubbed segments are rate-trimmed and aligned; facial video streams are not warped.</li>
+            <li>Sentences with expansive translations may be slightly accelerated to match video frame limits.</li>
+            <li>Voice cloning timbre quality depends directly on original reference audio clarity (3 to 30 seconds clean speech recommended).</li>
+            <li>CPU-only performance is slower than NVIDIA CUDA GPU acceleration.</li>
+            <li>Background worker continues execution independently via detached process.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

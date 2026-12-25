@@ -1,0 +1,6 @@
+{
+  "name": "VoxaDub",
+  "description": "Local AI offline video dubbing app with voice cloning, faster-whisper, and Three.js interface",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
